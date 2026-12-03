@@ -18,5 +18,6 @@
                 </GridView>
             </ListView.View>
         </ListView>
+        <Button Margin="10" Content="Parse" Click="Button_Click" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
     </Grid>
 </Window>

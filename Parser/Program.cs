@@ -1,7 +1,10 @@
 ﻿using Common;
 using HtmlAgilityPack;
+using Newtonsoft.Json;
 using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using System.Timers;
 
 namespace Parser
@@ -35,10 +38,34 @@ namespace Parser
             Timer = new System.Timers.Timer(TimeUpdate*1000);
             Timer.Elapsed += TimerTick;
             Timer.Start();
-
             AsyncGetContent();
-
+            StartServer();
             Console.Read();
+        }
+
+        public static void StartServer()
+        {
+            IPAddress ip = IPAddress.Parse("127.0.0.1");
+            IPEndPoint end = new IPEndPoint(ip, 5000);
+            Socket listner = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+            listner.Bind(end);
+            listner.Listen(10);
+
+            while (true)
+            {
+                Socket handler = listner.Accept();
+                byte[] bytes = new byte[10000000];
+                int lbytes = handler.Receive(bytes);
+                string message = Encoding.UTF8.GetString(bytes,0,lbytes);
+                Command command = JsonConvert.DeserializeObject<Command>(message);
+
+                if(command.Message == "start")
+                {
+                    string response = JsonConvert.SerializeObject(News);
+                    bytes = Encoding.UTF8.GetBytes(response);
+                    handler.Send(bytes);
+                }
+            }
         }
 
         public static void TimerTick(object sender, ElapsedEventArgs e)
@@ -97,7 +124,7 @@ namespace Parser
                     if (ndate.Month != Month) continue;
 
                     News nNew = new News(name, desc, ndate, src, srcimg);
-                    Console.WriteLine($"Название: {name}\n Описание: {desc}\n Дата: {ndate}\n Ссылка: {src}\n Ссылка на изображение: {srcimg}\n");
+                    News.Add(nNew);
                 }
 
             } catch (Exception ex)
